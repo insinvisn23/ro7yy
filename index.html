@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>BASBOSY // CYBER-LOVE UNIVERSE v3.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;600;700&family=Great+Vibes&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<style>
+  :root {
+    --bg: #04010a;
+    --pink: #ff2a85;
+    --purple: #9d4edd;
+    --cyan: #00f5d4;
+    --rosegold: #f4a261;
+    --glass: rgba(12, 5, 24, 0.78);
+    --border: rgba(255, 42, 133, 0.45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body, html {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: #fff;
+    font-family: 'Rajdhani', sans-serif;
+  }
+  #webgl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+  /* Scanlines & Vignette Overlay */
+  .cyber-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background: radial-gradient(circle at center, transparent 55%, rgba(2,0,8,0.85) 100%),
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+  }
+
+  /* SCI-FI INTRO SCREEN */
+  #sci-fi-intro {
+    position: fixed; inset: 0; z-index: 50;
+    background: radial-gradient(circle at center, #130426 0%, #020007 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px; transition: opacity 0.8s ease;
+  }
+  #warp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0.85; }
+  .scanner-box {
+    position: relative; z-index: 2; max-width: 440px; width: 100%;
+    padding: 32px 24px; border: 1px solid var(--cyan);
+    background: rgba(8, 3, 20, 0.82); backdrop-filter: blur(14px);
+    box-shadow: 0 0 40px rgba(0, 245, 212, 0.2), inset 0 0 25px rgba(255, 42, 133, 0.15);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  }
+  .scanner-line {
+    position: absolute; left: 0; right: 0; height: 2px; background: var(--cyan);
+    box-shadow: 0 0 15px var(--cyan), 0 0 30px var(--pink);
+    animation: scanMove 2.6s ease-in-out infinite;
+  }
+  @keyframes scanMove {
+    0%, 100% { top: 6%; opacity: 0.4; }
+    50% { top: 92%; opacity: 1; }
+  }
+  .sys-tag {
+    font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 3px;
+    color: var(--cyan); margin-bottom: 10px; text-transform: uppercase;
+  }
+  .intro-title {
+    font-family: 'Orbitron', sans-serif; font-size: clamp(24px, 5vw, 34px);
+    font-weight: 900; letter-spacing: 2px;
+    background: linear-gradient(90deg, #fff, var(--pink), var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .boot-logs {
+    font-family: monospace; font-size: 12px; color: #b8a9d6;
+    text-align: left; background: rgba(0,0,0,0.5); padding: 12px;
+    border-left: 2px solid var(--pink); margin-bottom: 22px; line-height: 1.6;
+  }
+  .btn-cyber {
+    font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 14px;
+    letter-spacing: 2px; padding: 14px 28px; border: 1px solid var(--pink);
+    background: linear-gradient(135deg, rgba(255,42,133,0.28), rgba(157,78,221,0.35));
+    color: #fff; cursor: pointer; text-transform: uppercase;
+    box-shadow: 0 0 25px rgba(255, 42, 133, 0.45);
+    transition: all 0.25s ease; width: 100%;
+  }
+  .btn-cyber:hover {
+    background: var(--pink); box-shadow: 0 0 40px var(--pink), 0 0 15px var(--cyan);
+    transform: translateY(-2px);
+  }
+  .btn-secondary {
+    margin-top: 12px; font-family: 'Orbitron', sans-serif; font-size: 11px;
+    letter-spacing: 1.5px; padding: 10px 18px; border: 1px solid rgba(0,245,212,0.4);
+    background: rgba(0,245,212,0.08); color: var(--cyan); cursor: pointer; width: 100%;
+  }
+
+  /* HUD TOP BAR */
+  #hud-bar {
+    position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none;
+  }
+  .hud-pill {
+    pointer-events: auto; background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); padding: 8px 14px; border-radius: 6px;
+    font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 0 18px rgba(255, 42, 133, 0.25);
+  }
+  .pulse-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan); animation: blink 1.2s infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.25; } }
+  .hud-btn {
+    pointer-events: auto; background: rgba(255,42,133,0.2); border: 1px solid var(--pink);
+    color: #fff; font-family: 'Orbitron', sans-serif; font-size: 11px;
+    padding: 8px 14px; border-radius: 6px; cursor: pointer; letter-spacing: 1px;
+  }
+
+  /* QUICK TELEPORT NAV */
+  #nav-dock {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 20; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    background: var(--glass); border: 1px solid rgba(0,245,212,0.35);
+    padding: 8px 12px; border-radius: 30px; backdrop-filter: blur(12px);
+    max-width: 95vw;
+  }
+  .nav-chip {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15);
+    color: #fff; font-family: 'Orbitron', sans-serif; font-size: 10px;
+    padding: 7px 12px; border-radius: 20px; cursor: pointer; transition: 0.2s;
+    white-space: nowrap;
+  }
+  .nav-chip:hover, .nav-chip.active {
+    background: var(--pink); border-color: var(--cyan);
+    box-shadow: 0 0 15px rgba(255,42,133,0.6);
+  }
+
+  /* TOUCH JOYSTICK */
+  #joystick-zone {
+    position: fixed; bottom: 78px; left: 22px; width: 104px; height: 104px;
+    border-radius: 50%; border: 1px solid rgba(0,245,212,0.4);
+    background: rgba(10, 4, 24, 0.45); backdrop-filter: blur(6px);
+    z-index: 20; touch-action: none; display: flex; align-items: center; justify-content: center;
+  }
+  #joystick-knob {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: radial-gradient(circle, var(--cyan), var(--pink));
+    box-shadow: 0 0 16px var(--pink); pointer-events: none;
+  }
+
+  /* FLOATING HOLOGRAPHIC MODALS */
+  .holo-modal {
+    position: fixed; inset: 0; z-index: 35; display: none;
+    align-items: center; justify-content: center; padding: 18px;
+    background: rgba(3, 1, 10, 0.75); backdrop-filter: blur(10px);
+  }
+  .holo-modal.open { display: flex; animation: holoPop 0.35s ease; }
+  @keyframes holoPop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+  .holo-card {
+    max-width: 560px; width: 100%; max-height: 86vh; overflow-y: auto;
+    background: linear-gradient(145deg, rgba(18, 6, 36, 0.94), rgba(8, 2, 18, 0.96));
+    border: 1px solid var(--cyan); border-radius: 14px; padding: 24px;
+    box-shadow: 0 0 40px rgba(255, 42, 133, 0.35), inset 0 0 20px rgba(0, 245, 212, 0.15);
+    position: relative;
+  }
+  .close-holo {
+    position: absolute; top: 14px; right: 14px; background: rgba(255,42,133,0.25);
+    border: 1px solid var(--pink); color: #fff; width: 32px; height: 32px;
+    border-radius: 50%; cursor: pointer; font-weight: bold;
+  }
+  .holo-header {
+    font-family: 'Orbitron', sans-serif; font-size: 16px; color: var(--cyan);
+    letter-spacing: 2px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.12);
+    padding-bottom: 8px;
+  }
+  #apology-typewriter {
+    font-size: 18px; line-height: 1.75; color: #f8e8f8; white-space: pre-line;
+    min-height: 160px;
+  }
+
+  /* GALLERY GRID */
+  .gallery-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px;
+  }
+  .gallery-item {
+    position: relative; border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--pink); aspect-ratio: 3/4; cursor: pointer;
+    box-shadow: 0 0 15px rgba(255,42,133,0.3);
+  }
+  .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: 0.3s; }
+  .gallery-item:hover img { transform: scale(1.06); }
+
+  /* TECHNO MUSIC PLAYER */
+  .player-box { text-align: center; }
+  .album-disc {
+    width: 150px; height: 150px; border-radius: 50%; margin: 10px auto 16px;
+    border: 3px solid var(--cyan); overflow: hidden;
+    box-shadow: 0 0 30px var(--pink); animation: spinDisc 12s linear infinite;
+    animation-play-state: paused;
+  }
+  .album-disc.playing { animation-play-state: running; }
+  @keyframes spinDisc { 100% { transform: rotate(360deg); } }
+  .album-disc img { width: 100%; height: 100%; object-fit: cover; }
+  #visualizer-bars {
+    display: flex; align-items: flex-end; justify-content: center; gap: 4px;
+    height: 46px; margin: 14px 0;
+  }
+  .v-bar {
+    width: 6px; height: 8px; border-radius: 3px;
+    background: linear-gradient(to top, var(--pink), var(--cyan));
+    transition: height 0.08s ease;
+  }
+  .player-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 12px; }
+  .play-btn {
+    width: 54px; height: 54px; border-radius: 50%; border: none;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: #fff; font-size: 20px; cursor: pointer;
+    box-shadow: 0 0 22px var(--pink);
+  }
+  input[type="range"] { width: 100%; accent-color: var(--pink); cursor: pointer; }
+
+  /* FINALE OVERLAY */
+  #finale-banner {
+    position: fixed; inset: 0; z-index: 30; pointer-events: none;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px;
+  }
+  #finale-banner.show { display: flex; animation: fadeInUp 1.2s ease forwards; }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  .finale-title {
+    font-family: 'Orbitron', sans-serif; font-size: clamp(34px, 8vw, 68px);
+    font-weight: 900; letter-spacing: 4px;
+    text-shadow: 0 0 25px var(--pink), 0 0 50px var(--cyan);
+    background: linear-gradient(90deg, #fff, #ff7eb3, var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .finale-sub {
+    font-family: 'Great Vibes', cursive; font-size: clamp(26px, 5vw, 42px);
+    color: #ffd6e7; margin-top: 10px; text-shadow: 0 0 15px rgba(255,42,133,0.8);
+  }
+
+  /* SETUP & STANDALONE EXPORT PANEL */
+  .setup-row { margin-bottom: 14px; text-align: left; }
+  .setup-row label { display: block; font-size: 12px; color: var(--cyan); margin-bottom: 6px; font-family: 'Orbitron', sans-serif; }
+  .setup-row input[type="text"], .setup-row textarea {
+    width: 100%; background: rgba(0,0,0,0.55); border: 1px solid var(--border);
+    color: #fff; padding: 10px; border-radius: 6px; font-family: 'Rajdhani', sans-serif; font-size: 15px;
+  }
+  .thumb-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .thumb-card { position: relative; width: 68px; height: 84px; border: 1px solid var(--cyan); border-radius: 6px; overflow: hidden; }
+  .thumb-card img { width: 100%; height: 100%; object-fit: cover; }
+  .rot-btn {
+    position: absolute; bottom: 2px; right: 2px; background: rgba(0,0,0,0.8);
+    color: var(--cyan); border: 1px solid var(--cyan); font-size: 11px;
+    padding: 2px 5px; border-radius: 4px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="webgl-canvas"></canvas>
+<div class="cyber-overlay"></div>
+
+<!-- SCI-FI MOVIE INTRO -->
+<div id="sci-fi-intro">
+  <canvas id="warp-canvas"></canvas>
+  <div class="scanner-box">
+    <div class="scanner-line"></div>
+    <div class="sys-tag">NEURAL LINK // SECTOR 09-LOVE</div>
+    <h1 class="intro-title">BASBOSY UNIVERSE</h1>
+    <div class="boot-logs" id="boot-logs">
+      > INITIALIZING QUANTUM HEART CORE... [OK]<br>
+      > TARGET IDENTITY: BASBOSY ❤️<br>
+      > LOADING HOLOGRAPHIC MEMORIES & AUDIO...<br>
+      > STATUS: READY FOR HYPERSPACE JUMP
+    </div>
+    <button class="btn-cyber" id="enter-world-btn">🚀 INITIATE WARP JUMP</button>
+    <button class="btn-secondary" id="open-setup-intro">⚙ UPLOAD PHOTOS & SONG / EXPORT LINK</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud-bar">
+  <div class="hud-pill">
+    <span class="pulse-dot"></span>
+    <span>SYS: BASBOSY_WORLD // 3D TECHNO</span>
+  </div>
+  <button class="hud-btn" id="open-setup-hud">⚙ SETUP & EXPORT</button>
+</div>
+
+<!-- TOUCH JOYSTICK -->
+<div id="joystick-zone"><div id="joystick-knob"></div></div>
+
+<!-- TELEPORT DOCK -->
+<div id="nav-dock">
+  <button class="nav-chip" data-action="apology">💌 APOLOGY HOLO</button>
+  <button class="nav-chip" data-action="gallery">🖼️ MEMORY VAULT</button>
+  <button class="nav-chip" data-action="music">🎵 OUR SONG</button>
+  <button class="nav-chip" data-action="gift">🎁 OPEN GIFT BOX</button>
+</div>
+
+<!-- FINALE OVERLAY -->
+<div id="finale-banner">
+  <div class="finale-title">LOVE U<br>BASBOSY ❤️</div>
+  <div class="finale-sub">You deserve all the beautiful things in this world.</div>
+</div>
+
+<!-- MODAL A: APOLOGY -->
+<div class="holo-modal" id="modal-apology">
+  <div class="holo-card">
+    <button class="close-holo" onclick="closeModals()">✕</button>
+    <div class="holo-header">// TRANSMISSION 01: FOR BASBOSY</div>
+    <div id="apology-typewriter"></div>
+  </div>
+</div>
+
+<!-- MODAL B: GALLERY -->
+<div class="holo-modal" id="modal-gallery">
+  <div class="holo-card">
+    <button class="close-holo" onclick="closeModals()">✕</button>
+    <div class="holo-header">// HOLOGRAPHIC MEMORY MUSEUM</div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
+</div>
+
+<!-- MODAL C: MUSIC PLAYER -->
+<div class="holo-modal" id="modal-music">
+  <div class="holo-card player-box">
+    <button class="close-holo" onclick="closeModals()">✕</button>
+    <div class="holo-header">// NEURAL AUDIO DECK</div>
+    <div class="album-disc" id="album-disc">
+      <img id="player-cover" src="" alt="Basbosy">
+    </div>
+    <h3 id="display-song-title" style="font-family:'Orbitron'; color:#fff;">Ma Trohsh B3ed — For Basbosy</h3>
+    <p style="color:var(--cyan); font-size:13px; margin-bottom:8px;">For Basbosy ❤️ • Techno Love Frequency</p>
+    <div id="visualizer-bars"></div>
+    <input type="range" id="seek-bar" value="0" min="0" max="100" step="0.1">
+    <div style="display:flex; justify-content:space-between; font-size:12px; color:#aaa; margin-top:4px;">
+      <span id="cur-time">0:00</span>
+      <span id="dur-time">0:00</span>
+    </div>
+    <div class="player-controls">
+      <button class="play-btn" id="play-pause-btn">▶</button>
+    </div>
+    <div style="margin-top:12px; display:flex; align-items:center; gap:8px;">
+      <span style="font-size:12px;">🔊</span>
+      <input type="range" id="vol-bar" min="0" max="1" step="0.02" value="0.9">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SETUP & STANDALONE EXPORT -->
+<div class="holo-modal" id="modal-setup">
+  <div class="holo-card">
+    <button class="close-holo" onclick="closeModals()">✕</button>
+    <div class="holo-header">⚙ CUSTOMIZE & EXPORT FOR BASBOSY</div>
+    <div class="setup-row">
+      <label>1. UPLOAD HER PHOTOS (Select All 5 Photos)</label>
+      <input type="file" id="photo-input" accept="image/*" multiple>
+      <div class="thumb-strip" id="thumb-strip"></div>
+    </div>
+    <div class="setup-row">
+      <label>2. UPLOAD SONG FILE (MP3 / Audio)</label>
+      <input type="file" id="audio-input" accept="audio/*">
+      <div id="audio-status" style="font-size:12px; color:var(--cyan); margin-top:4px;">Active: mp3.mp3</div>
+    </div>
+    <div class="setup-row">
+      <label>3. SONG TITLE</label>
+      <input type="text" id="song-title-input" value="Ma Trohsh B3ed — For Basbosy">
+    </div>
+    <div class="setup-row">
+      <label>4. APOLOGY MESSAGE</label>
+      <textarea id="apology-input" rows="4">Hey Basbosy...
+I know I've been busy lately, and I am sorry if I made you feel that you are not important to me.
+You deserve my time, my attention, and my effort.
+I may get busy sometimes, but that doesn't mean I forget how special you are.
+I really want to make things right.
+I'm sorry, Basbosy. ❤️</textarea>
+    </div>
+    <button class="btn-cyber" onclick="applySetupAndEnter()">✨ APPLY & ENTER WORLD</button>
+    <button class="btn-secondary" id="export-btn" onclick="exportStandaloneHTML()">📦 DOWNLOAD READY-TO-SHARE FILE (WITH PHOTOS & SONG EMBEDDED)</button>
+  </div>
+</div>
+
+<audio id="bg-audio" crossorigin="anonymous"></audio>
+
+<script id="embedded-data" type="application/json">
+{
+  "photos": [],
+  "audioData": "",
+  "songTitle": "Ma Trohsh B3ed — For Basbosy",
+  "apology": "Hey Basbosy...\nI know I've been busy lately, and I am sorry if I made you feel that you are not important to me.\nYou deserve my time, my attention, and my effort.\nI may get busy sometimes, but that doesn't mean I forget how special you are.\nI really want to make things right.\nI'm sorry, Basbosy. ❤️"
+}
+</script>
+
+<script>
+// ================= STATE & EMBEDDED DATA =================
+const embedded = JSON.parse(document.getElementById('embedded-data').textContent);
+let state = {
+  photos: [],
+  audioData: "mp3.mp3",
+  songTitle: embedded.songTitle,
+  apology: embedded.apology,
+  giftOpened: false
+};
+
+const localPhotoFiles = [
+  { src: "img.jpg", rotate: 90 },
+  { src: "img2.jpg", rotate: 0 },
+  { src: "img3.jpg", rotate: 90 },
+  { src: "img4.jpg", rotate: 0 },
+  { src: "img5.jpg", rotate: 0 }
+];
+
+function loadRotatedLocalPhoto(fileObj) {
+  return new Promise((resolve) => {
+    if (!fileObj.rotate) return resolve(fileObj.src);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = img.height;
+      c.height = img.width;
+      const ctx = c.getContext("2d");
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate((fileObj.rotate * Math.PI) / 180);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      resolve(c.toDataURL("image/jpeg", 0.88));
+    };
+    img.onerror = () => resolve(fileObj.src);
+    img.src = fileObj.src;
+  });
+}
+
+// ================= WARP TUNNEL INTRO CANVAS =================
+const warpCanvas = document.getElementById('warp-canvas');
+const wCtx = warpCanvas.getContext('2d');
+let warpSpeed = 2;
+let stars = Array.from({length: 220}, () => ({
+  x: (Math.random() - 0.5) * 2000,
+  y: (Math.random() - 0.5) * 2000,
+  z: Math.random() * 1500,
+  color: Math.random() > 0.5 ? '#ff2a85' : '#00f5d4'
+}));
+
+function renderWarp() {
+  if (document.getElementById('sci-fi-intro').style.display === 'none') return;
+  warpCanvas.width = window.innerWidth;
+  warpCanvas.height = window.innerHeight;
+  wCtx.fillStyle = 'rgba(4, 1, 10, 0.35)';
+  wCtx.fillRect(0, 0, warpCanvas.width, warpCanvas.height);
+  const cx = warpCanvas.width / 2, cy = warpCanvas.height / 2;
+  for (let s of stars) {
+    s.z -= warpSpeed * 8;
+    if (s.z <= 1) { s.z = 1500; s.x = (Math.random() - 0.5) * 2000; s.y = (Math.random() - 0.5) * 2000; }
+    const sx = cx + (s.x / s.z) * 400;
+    const sy = cy + (s.y / s.z) * 400;
+    const r = Math.max(0.8, (1 - s.z / 1500) * 4);
+    wCtx.beginPath();
+    wCtx.strokeStyle = s.color;
+    wCtx.lineWidth = r;
+    wCtx.moveTo(sx, sy);
+    wCtx.lineTo(cx + (s.x / (s.z + warpSpeed * 22)) * 400, cy + (s.y / (s.z + warpSpeed * 22)) * 400);
+    wCtx.stroke();
+  }
+  requestAnimationFrame(renderWarp);
+}
+renderWarp();
+
+document.getElementById('enter-world-btn').addEventListener('click', () => {
+  warpSpeed = 28;
+  gsap.to(camera.position, { z: 9, y: 3.2, duration: 1.5, ease: 'power3.out' });
+  setTimeout(() => {
+    const intro = document.getElementById('sci-fi-intro');
+    intro.style.opacity = '0';
+    setTimeout(() => { intro.style.display = 'none'; }, 800);
+  }, 650);
+});
+
+// ================= THREE.JS 3D TECHNO WORLD =================
+const canvas = document.getElementById('webgl-canvas');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050110, 0.032);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 14, 28);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+// Lights
+const ambient = new THREE.AmbientLight(0x6b21a8, 1.4);
+scene.add(ambient);
+const pinkLight = new THREE.PointLight(0xff2a85, 3.5, 45);
+pinkLight.position.set(0, 8, 0);
+scene.add(pinkLight);
+const cyanLight = new THREE.PointLight(0x00f5d4, 2.5, 40);
+cyanLight.position.set(-10, 6, -8);
+scene.add(cyanLight);
+
+// Cyber Techno Grid Floor
+const gridHelper = new THREE.GridHelper(90, 45, 0xff2a85, 0x3b0764);
+scene.add(gridHelper);
+
+// Neon Ring Platform
+const ringGeo = new THREE.RingGeometry(4.2, 4.5, 64);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f5d4, side: THREE.DoubleSide });
+const centerRing = new THREE.Mesh(ringGeo, ringMat);
+centerRing.rotation.x = -Math.PI / 2;
+centerRing.position.y = 0.03;
+scene.add(centerRing);
+
+// 3D Futuristic Avatar (Visitor)
+const avatar = new THREE.Group();
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0xff2a85, emissive: 0x590d33, roughness: 0.25, metalness: 0.8 });
+const visorMat = new THREE.MeshBasicMaterial({ color: 0x00f5d4 });
+const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 1.3, 16), bodyMat);
+torso.position.y = 0.9;
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 20), bodyMat);
+head.position.y = 1.85;
+const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 12, 32), visorMat);
+halo.rotation.x = Math.PI / 2;
+halo.position.y = 2.25;
+avatar.add(torso, head, halo);
+avatar.position.set(0, 0, 5.5);
+scene.add(avatar);
+
+// Central Black & Rose-Gold Interactive Gift Box
+const giftGroup = new THREE.Group();
+const boxMat = new THREE.MeshStandardMaterial({ color: 0x0c0614, metalness: 0.85, roughness: 0.2 });
+const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xf4a261, emissive: 0xff2a85, emissiveIntensity: 0.45, metalness: 0.9, roughness: 0.15 });
+
+const boxBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 2.2), boxMat);
+boxBase.position.y = 0.8;
+const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(2.26, 1.62, 0.32), ribbonMat);
+ribbon1.position.y = 0.8;
+const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.62, 2.26), ribbonMat);
+ribbon2.position.y = 0.8;
+
+const lidGroup = new THREE.Group();
+lidGroup.position.set(0, 1.65, -1.1);
+const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.35, 2.36), boxMat);
+lidMesh.position.set(0, 0.15, 1.1);
+const lidRib1 = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.38, 0.34), ribbonMat);
+lidRib1.position.set(0, 0.15, 1.1);
+const lidRib2 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.38, 2.4), ribbonMat);
+lidRib2.position.set(0, 0.15, 1.1);
+lidGroup.add(lidMesh, lidRib1, lidRib2);
+
+// Glowing 3D Heart Inside
+const heartShape = new THREE.Shape();
+heartShape.moveTo(0, 0.4);
+heartShape.bezierCurveTo(0, 0.4, -0.5, 0.9, -0.9, 0.4);
+heartShape.bezierCurveTo(-1.3, -0.1, -0.5, -0.8, 0, -1.2);
+heartShape.bezierCurveTo(0.5, -0.8, 1.3, -0.1, 0.9, 0.4);
+heartShape.bezierCurveTo(0.5, 0.9, 0, 0.4, 0, 0.4);
+const heartGeo = new THREE.ExtrudeGeometry(heartShape, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1 });
+const heartMat = new THREE.MeshStandardMaterial({ color: 0xff1e7a, emissive: 0xff0055, emissiveIntensity: 1.2 });
+const heartMesh = new THREE.Mesh(heartGeo, heartMat);
+heartMesh.scale.set(0.7, 0.7, 0.7);
+heartMesh.position.set(0, 0.9, 0);
+
+giftGroup.add(boxBase, ribbon1, ribbon2, lidGroup, heartMesh);
+scene.add(giftGroup);
+
+// Floating Holographic Photo Frames in 3D Arc
+const photoFrames = [];
+function rebuild3DGallery() {
+  photoFrames.forEach(f => scene.remove(f));
+  photoFrames.length = 0;
+  const count = state.photos.length;
+  state.photos.forEach((src, i) => {
+    const tex = new THREE.TextureLoader().load(src);
+    const frameGroup = new THREE.Group();
+    const border = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.5, 3.2),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x00f5d4 : 0xff2a85, side: THREE.DoubleSide })
+    );
+    const pic = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 3.0),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+    );
+    pic.position.z = 0.02;
+    frameGroup.add(border, pic);
+    const angle = ((i - (count - 1) / 2) * 0.55) + Math.PI;
+    frameGroup.position.set(Math.sin(angle) * 9.5, 2.6 + Math.sin(i) * 0.3, Math.cos(angle) * 9.5);
+    frameGroup.lookAt(0, 2.2, 0);
+    frameGroup.userData = { type: 'gallery' };
+    scene.add(frameGroup);
+    photoFrames.push(frameGroup);
+  });
+}
+
+// Floating Love Quote Pillars & Rose Petals
+const petalCount = 260;
+const petalGeo = new THREE.BufferGeometry();
+const petalPos = new Float32Array(petalCount * 3);
+for (let i = 0; i < petalCount * 3; i += 3) {
+  petalPos[i] = (Math.random() - 0.5) * 40;
+  petalPos[i + 1] = Math.random() * 18;
+  petalPos[i + 2] = (Math.random() - 0.5) * 40;
+}
+petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
+const petalMat = new THREE.PointsMaterial({ color: 0xff4d94, size: 0.22, transparent: true, opacity: 0.85 });
+const petals = new THREE.Points(petalGeo, petalMat);
+scene.add(petals);
+
+// ================= GIFT BOX CINEMATIC FINALE =================
+function triggerGiftFinale() {
+  if (state.giftOpened) {
+    document.getElementById('finale-banner').classList.add('show');
+    return;
+  }
+  state.giftOpened = true;
+  gsap.to(camera.position, { x: 0, y: 3.4, z: 5.2, duration: 1.8, ease: 'power2.inOut' });
+  gsap.to(lidGroup.rotation, { x: -Math.PI * 0.68, duration: 1.6, delay: 0.5, ease: 'back.out(1.4)' });
+  gsap.to(heartMesh.position, { y: 3.1, duration: 2.0, delay: 0.9, ease: 'elastic.out(1, 0.5)' });
+  gsap.to(heartMesh.scale, { x: 1.35, y: 1.35, z: 1.35, duration: 1.8, delay: 0.9 });
+  pinkLight.intensity = 7;
+  setTimeout(() => {
+    document.getElementById('finale-banner').classList.add('show');
+  }, 1600);
+}
+
+// Raycaster for 3D Clicks
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+window.addEventListener('pointerdown', (e) => {
+  if (e.target !== canvas) return;
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(scene.children, true);
+  if (hits.length > 0) {
+    let obj = hits[0].object;
+    while (obj.parent && obj.parent !== scene) obj = obj.parent;
+    if (obj === giftGroup) triggerGiftFinale();
+    else if (obj.userData && obj.userData.type === 'gallery') openModal('gallery');
+  }
+});
+
+// ================= MOVEMENT & TOUCH JOYSTICK =================
+let moveVec = { x: 0, z: 0 };
+const joyZone = document.getElementById('joystick-zone');
+const joyKnob = document.getElementById('joystick-knob');
+let draggingJoy = false;
+
+joyZone.addEventListener('pointerdown', () => draggingJoy = true);
+window.addEventListener('pointerup', () => {
+  draggingJoy = false; moveVec = { x: 0, z: 0 };
+  joyKnob.style.transform = 'translate(0px, 0px)';
+});
+window.addEventListener('pointermove', (e) => {
+  if (!draggingJoy) return;
+  const rect = joyZone.getBoundingClientRect();
+  const dx = e.clientX - (rect.left + rect.width / 2);
+  const dy = e.clientY - (rect.top + rect.height / 2);
+  const dist = Math.min(34, Math.hypot(dx, dy));
+  const ang = Math.atan2(dy, dx);
+  joyKnob.style.transform = `translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px)`;
+  moveVec.x = (Math.cos(ang) * dist) / 34;
+  moveVec.z = (Math.sin(ang) * dist) / 34;
+});
+
+const keys = {};
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+// ================= WEB AUDIO & TECHNO VISUALIZER =================
+const audioEl = document.getElementById('bg-audio');
+const playBtn = document.getElementById('play-pause-btn');
+const seekBar = document.getElementById('seek-bar');
+const volBar = document.getElementById('vol-bar');
+const visContainer = document.getElementById('visualizer-bars');
+for (let i = 0; i < 24; i++) {
+  const b = document.createElement('div');
+  b.className = 'v-bar';
+  visContainer.appendChild(b);
+}
+const vBars = document.querySelectorAll('.v-bar');
+
+let audioCtx, analyser, dataArray;
+function initAudioContext() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = audioCtx.createMediaElementSource(audioEl);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 64;
+  src.connect(analyser);
+  analyser.connect(audioCtx.destination);
+  dataArray = new Uint8Array(analyser.frequencyBinCount);
+}
+
+playBtn.addEventListener('click', () => {
+  if (!audioEl.src && state.audioData) audioEl.src = state.audioData;
+  if (!audioEl.src) {
+    alert('Upload the MP3 song first in ⚙ SETUP & EXPORT!');
+    openModal('setup');
+    return;
+  }
+  initAudioContext();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (audioEl.paused) {
+    audioEl.play();
+    playBtn.textContent = '⏸';
+    document.getElementById('album-disc').classList.add('playing');
+  } else {
+    audioEl.pause();
+    playBtn.textContent = '▶';
+    document.getElementById('album-disc').classList.remove('playing');
+  }
+});
+
+audioEl.addEventListener('timeupdate', () => {
+  if (!audioEl.duration) return;
+  seekBar.value = (audioEl.currentTime / audioEl.duration) * 100;
+  document.getElementById('cur-time').textContent = fmtTime(audioEl.currentTime);
+  document.getElementById('dur-time').textContent = fmtTime(audioEl.duration);
+});
+seekBar.addEventListener('input', () => {
+  if (audioEl.duration) audioEl.currentTime = (seekBar.value / 100) * audioEl.duration;
+});
+volBar.addEventListener('input', () => audioEl.volume = volBar.value);
+function fmtTime(s) {
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+}
+
+// ================= MODALS & TYPEWRITER =================
+let typeTimer;
+function openModal(name) {
+  closeModals();
+  document.getElementById(`modal-${name}`).classList.add('open');
+  if (name === 'apology') {
+    const target = document.getElementById('apology-typewriter');
+    target.textContent = '';
+    let idx = 0;
+    clearInterval(typeTimer);
+    typeTimer = setInterval(() => {
+      target.textContent += state.apology.charAt(idx++);
+      if (idx >= state.apology.length) clearInterval(typeTimer);
+    }, 28);
+  }
+}
+function closeModals() {
+  document.querySelectorAll('.holo-modal').forEach(m => m.classList.remove('open'));
+}
+
+document.querySelectorAll('.nav-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const act = btn.dataset.action;
+    if (act === 'gift') triggerGiftFinale();
+    else openModal(act);
+  });
+});
+document.getElementById('open-setup-intro').onclick = () => openModal('setup');
+document.getElementById('open-setup-hud').onclick = () => openModal('setup');
+
+// ================= UPLOAD, ROTATE & STANDALONE EXPORT =================
+let uploadedPhotos = [...embedded.photos];
+let uploadedAudioData = embedded.audioData || "mp3.mp3";
+
+function renderSetupThumbs() {
+  const strip = document.getElementById('thumb-strip');
+  strip.innerHTML = '';
+  uploadedPhotos.forEach((src, i) => {
+    const div = document.createElement('div');
+    div.className = 'thumb-card';
+    div.innerHTML = `<img src="${src}"><button class="rot-btn" onclick="rotatePhoto(${i})">↻</button>`;
+    strip.appendChild(div);
+  });
+}
+
+window.rotatePhoto = function(idx) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = img.height; c.height = img.width;
+    const ctx = c.getContext('2d');
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(img, -img.width / 2, -img.height / 2);
+    uploadedPhotos[idx] = c.toDataURL('image/jpeg', 0.85);
+    renderSetupThumbs();
+  };
+  img.src = uploadedPhotos[idx];
+};
+
+document.getElementById('photo-input').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files);
+  uploadedPhotos = [];
+  for (const f of files) {
+    const dataUrl = await compressImage(f);
+    uploadedPhotos.push(dataUrl);
+  }
+  renderSetupThumbs();
+});
+
+function compressImage(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = Math.min(1, maxW / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = img.width * scale; c.height = img.height * scale;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('audio-input').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    uploadedAudioData = ev.target.result;
+    document.getElementById('audio-status').textContent = `✅ Loaded: ${file.name}`;
+  };
+  reader.readAsDataURL(file);
+});
+
+function syncUIWithState() {
+  if (uploadedPhotos.length) state.photos = uploadedPhotos;
+  if (uploadedAudioData) {
+    state.audioData = uploadedAudioData;
+    if (audioEl.src !== state.audioData) audioEl.src = state.audioData;
+  }
+  state.songTitle = document.getElementById('song-title-input').value;
+  state.apology = document.getElementById('apology-input').value;
+  document.getElementById('display-song-title').textContent = state.songTitle;
+  if (state.photos[0]) document.getElementById('player-cover').src = state.photos[0];
+
+  const grid = document.getElementById('gallery-grid');
+  grid.innerHTML = '';
+  state.photos.forEach(src => {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.innerHTML = `<img src="${src}">`;
+    grid.appendChild(item);
+  });
+  rebuild3DGallery();
+}
+
+window.applySetupAndEnter = function() {
+  syncUIWithState();
+  closeModals();
+  if (document.getElementById('sci-fi-intro').style.display !== 'none') {
+    document.getElementById('enter-world-btn').click();
+  }
+};
+
+window.exportStandaloneHTML = function() {
+  syncUIWithState();
+  const payload = JSON.stringify({
+    photos: state.photos,
+    audioData: state.audioData,
+    songTitle: state.songTitle,
+    apology: state.apology
+  });
+  let html = document.documentElement.outerHTML;
+  html = html.replace(/<script id="embedded-data" type="application\/json">[\s\S]*?<\/script>/,
+    `<script id="embedded-data" type="application/json">${payload}<\/script>`);
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'BASBOSY_CYBER_LOVE_WORLD.html';
+  a.click();
+};
+
+async function initLocalMedia() {
+  if (!embedded.photos.length) {
+    state.photos = await Promise.all(localPhotoFiles.map(loadRotatedLocalPhoto));
+    uploadedPhotos = [...state.photos];
+  } else {
+    state.photos = [...embedded.photos];
+    uploadedPhotos = [...embedded.photos];
+  }
+  state.audioData = embedded.audioData || "mp3.mp3";
+  uploadedAudioData = state.audioData;
+  syncUIWithState();
+  renderSetupThumbs();
+}
+
+initLocalMedia();
+
+// ================= ANIMATION LOOP =================
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  // Avatar Movement
+  let mx = moveVec.x + (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+  let mz = moveVec.z + (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+  if (mx || mz) {
+    avatar.position.x = THREE.MathUtils.clamp(avatar.position.x + mx * 0.12, -16, 16);
+    avatar.position.z = THREE.MathUtils.clamp(avatar.position.z + mz * 0.12, -16, 16);
+    avatar.rotation.y = Math.atan2(mx, mz);
+    camera.position.x += (avatar.position.x - camera.position.x) * 0.05;
+    camera.position.z += (avatar.position.z + 4.5 - camera.position.z) * 0.05;
+  }
+  avatar.position.y = Math.sin(t * 3) * 0.08;
+  halo.rotation.z = t * 1.5;
+
+  // Gift & Heart Idle Animation
+  if (!state.giftOpened) {
+    giftGroup.rotation.y = Math.sin(t * 0.8) * 0.35;
+  } else {
+    heartMesh.rotation.y = t * 1.6;
+    heartMesh.position.y = 3.1 + Math.sin(t * 3) * 0.18;
+  }
+
+  // Falling Rose Petals
+  const pos = petalGeo.attributes.position.array;
+  for (let i = 1; i < pos.length; i += 3) {
+    pos[i] -= 0.035;
+    if (pos[i] < 0) pos[i] = 18;
+  }
+  petalGeo.attributes.position.needsUpdate = true;
+
+  // Audio-Reactive Visualizer & Techno Grid Pulse
+  if (analyser && !audioEl.paused) {
+    analyser.getByteFrequencyData(dataArray);
+    let bass = dataArray[2] / 255;
+    centerRing.scale.setScalar(1 + bass * 0.25);
+    pinkLight.intensity = 2.5 + bass * 4;
+    vBars.forEach((bar, i) => {
+      const val = dataArray[i % dataArray.length] || 10;
+      bar.style.height = Math.max(6, (val / 255) * 44) + 'px';
+    });
+  }
+
+  camera.lookAt(0, 1.8, 0);
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
